@@ -19,7 +19,8 @@ grep -iE 'exec format|lmkd|SurfaceFlinger|FATAL|boot_progress|dalvik-cache' boot
 | 看到什么 | 真正的原因 | 怎么办 |
 |---|---|---|
 | adb 能连，`sys.boot_completed` 空，scrcpy 说 *No service published for: input* | `system_server` 没起来 —— 90% 是下面两条之一 | 看下一行 |
-| `cannot execve('/system/bin/app_process32'): Exec format error` | 内核缺 32 位 COMPAT 或镜像不兼容 | 用 `_64only` 镜像（本项目的默认 `11.0.0_64only-latest` 就不会有这问题） |
+| 拉镜像报 `failed to resolve reference "docker.io/redroid/redroid:xxx": not found` | 这个 tag 在 Docker Hub 上根本不存在（典型坑：`11.0.0_64only-latest`，Android 11 官方没有 `_64only` 版） | 换成本项目默认的 `redroid/redroid:12.0.0_64only-latest`；可用 tag 见 https://hub.docker.com/r/redroid/redroid/tags |
+| `cannot execve('/system/bin/app_process32'): Exec format error` | 内核缺 32 位 COMPAT 或镜像不兼容 | 用 `_64only` 镜像（本项目的默认 `12.0.0_64only-latest` 就不会有这问题） |
 | `critical process 'lmkd' exited 4 times before boot completed` | **PSI 没开** → lmkd 自杀 | 内核参数加 `psi=1`；重启后 `cat /proc/pressure/memory` 应有输出 |
 | 卡在 `Waiting for service SurfaceFlinger` | GPU 模式不对 | 确认 compose 里有 `androidboot.redroid_gpu_mode=guest` |
 | `init: cpuset cgroup controller is not mounted!` | **无害警告** | **忽略** |

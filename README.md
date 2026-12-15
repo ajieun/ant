@@ -5,7 +5,7 @@
 
 ```
 宿主机 Linux（binder_linux + binderfs + PSI）
-└─ Docker: redroid/redroid:11.0.0_64only-latest        ← 不是模拟器，是跑在内核上的 Android
+└─ Docker: redroid/redroid:12.0.0_64only-latest        ← 不是模拟器，是跑在内核上的 Android
    ├─ 支付宝  com.eg.android.AlipayGphone
    ├─ AutoJs6 org.autojs.autojs6（无障碍服务已由 adb 开启）
    └─ /sdcard/脚本/ant-forest.js  ant-manor.js
@@ -120,7 +120,7 @@ bash deploy.sh
 
 | 变量 | 默认值 | 说明 |
 |---|---|---|
-| `REDROID_IMAGE` | `redroid/redroid:11.0.0_64only-latest` | 镜像。`_64only` 系列任何内核都能启动 |
+| `REDROID_IMAGE` | `redroid/redroid:12.0.0_64only-latest` | 镜像。`_64only` 系列任何内核都能启动 |
 | `CONTAINER_NAME` | `alipay-redroid` | 容器名 |
 | `DATA_DIR` | `./data` | Android `/data` 的宿主机持久化目录 |
 | `ADB_PORT` | `5555` | 只绑 `127.0.0.1`，**切勿暴露公网** |
