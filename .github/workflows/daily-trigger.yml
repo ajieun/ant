@@ -1,0 +1,76 @@
+# ==============================================================================
+#  每日定时触发支付宝任务（GitHub Actions 作"闹钟"）
+# ==============================================================================
+#  Actions 跑在 GitHub 的容器里 —— 那里没有 Android，也没有你的 Redroid 容器，
+#  所以它不能直接执行任务。
+#  正确的用法是：让 Actions 当调度器，SSH 到你的服务器上执行 scripts/run-task.sh。
+#
+#  需要在仓库 Settings → Secrets and variables → Actions 里配置：
+#    ALIPAY_SSH_HOST     服务器地址
+#    ALIPAY_SSH_USER     SSH 用户名
+#    ALIPAY_SSH_KEY      SSH 私钥（完整内容）
+#    ALIPAY_SSH_PORT     SSH 端口（可选，默认 22）
+#    ALIPAY_PROJECT_DIR  服务器上的项目绝对路径
+#
+#  ⚠ 注意: GitHub 的 cron 是 UTC 时间，且高峰期可能延迟几分钟。
+#     北京时间 07:00 == UTC 23:00（前一天）
+# ==============================================================================
+
+name: 每日支付宝任务
+
+on:
+  schedule:
+    # UTC 23:00 → 北京时间 07:00 → 收能量
+    - cron: '0 23 * * *'
+    # UTC 00:15 → 北京时间 08:15 → 喂小鸡
+    - cron: '15 0 * * *'
+  workflow_dispatch:
+    inputs:
+      task:
+        description: '要执行的任务 (forest | manor | all)'
+        required: true
+        default: 'forest'
+        type: choice
+        options:
+          - forest
+          - manor
+          - all
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 决定任务类型
+        id: pick
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            echo "task=${{ github.event.inputs.task }}" >> "$GITHUB_OUTPUT"
+          elif [[ "${{ github.event.schedule }}" == "0 23 * * *" ]]; then
+            echo "task=forest" >> "$GITHUB_OUTPUT"
+          else
+            echo "task=manor" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 配置 SSH
+        shell: bash
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.ALIPAY_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          PORT="${{ secrets.ALIPAY_SSH_PORT }}"
+          PORT="${PORT:-22}"
+          ssh-keyscan -p "$PORT" -H "${{ secrets.ALIPAY_SSH_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: 远程触发任务
+        shell: bash
+        env:
+          SSH_HOST: ${{ secrets.ALIPAY_SSH_HOST }}
+          SSH_USER: ${{ secrets.ALIPAY_SSH_USER }}
+          SSH_PORT: ${{ secrets.ALIPAY_SSH_PORT }}
+          PROJECT_DIR: ${{ secrets.ALIPAY_PROJECT_DIR }}
+          TASK: ${{ steps.pick.outputs.task }}
+        run: |
+          PORT="${SSH_PORT:-22}"
+          ssh -p "$PORT" "${SSH_USER}@${SSH_HOST}" \
+            "cd '${PROJECT_DIR}' && bash scripts/run-task.sh '${TASK}'"

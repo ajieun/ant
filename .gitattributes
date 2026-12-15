@@ -1,0 +1,7 @@
+# 强制 LF 行尾 —— Windows 上提交/检出都不会把 shell 脚本改成 CRLF
+* text=auto eol=lf
+*.sh text eol=lf
+*.js text eol=lf
+*.yml text eol=lf
+*.md text eol=lf
+Makefile text eol=lf

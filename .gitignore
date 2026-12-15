@@ -1,0 +1,27 @@
+# 运行时数据
+logs/
+apk/
+data/
+
+# 下载的 APK（体积大，不提交）
+
+# 本地配置（可能含通知 token）
+config/config.env
+config/config.env.bak.*
+
+# 自动生成的 compose
+docker-compose.yml
+
+# 杂项
+*.bak
+.DS_Store
+__pycache__/
+*.pyc
+boot.log
+
+# 无法删除的临时占位
+scripts/.probe
+.wtest
+
+# 临时/废弃文件（FUSE 挂载下不能删，挪到这里，不进仓库）
+.trash/
