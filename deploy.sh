@@ -75,6 +75,14 @@ run_all() {
   echo -e "${C}═══ [3/4] 部署 Redroid 容器 ═══${R}"
   bash scripts/02-deploy-redroid.sh || exit 1
 
+  # 面板模式：剩余步骤（装支付宝 / AutoJs / 定时）都在网页里完成
+  if grep -qE '^[[:space:]]*PANEL_ENABLE="?true"?' config/config.env 2>/dev/null; then
+    echo
+    echo -e "${G}可视化控制台已启动： http://localhost:8080${R}"
+    echo "安装支付宝 / AutoJs / 试跑 / 定时，请打开上面网址在网页里完成。"
+    exit 0
+  fi
+
   echo -e "${C}═══ [4/4] 安装支付宝 ═══${R}"
   bash scripts/03-install-alipay.sh || exit 1
 

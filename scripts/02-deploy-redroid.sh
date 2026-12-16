@@ -14,7 +14,10 @@ banner "部署 Redroid Android 容器"
 
 load_config
 require_docker
-require_adb
+# 面板模式（默认）：由控制台容器通过 adb 操作 Android，宿主机无需装 adb
+if [[ "${PANEL_ENABLE:-true}" != "true" ]]; then
+  require_adb
+fi
 
 # ------------------------------------------------------------ 前置检查 ------
 step "检查宿主机 binder 环境..."
@@ -89,13 +92,53 @@ EOF
       retries: 20
       start_period: 180s
 EOF
+
+  # -------------------------------------------------- 可视化控制台容器 ----
+  if [[ "${PANEL_ENABLE:-true}" == "true" ]]; then
+    cat <<EOF
+
+  control-panel:
+    build: ./panel
+    container_name: alipay-panel
+    restart: unless-stopped
+    depends_on:
+      - ${CONTAINER_NAME}
+    ports:
+      - "${PANEL_BIND:-0.0.0.0}:${PANEL_PORT:-8080}:8080"
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      PROJECT_DIR: /project
+      REDROID_CONTAINER: ${CONTAINER_NAME}
+      ADB_TARGET: ${CONTAINER_NAME}:5555
+      PANEL_PORT: "8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${PROJECT_DIR}:/project
+EOF
+  fi
 } > "$COMPOSE_FILE"
 
 ok "已生成 $COMPOSE_FILE"
 
 # ---------------------------------------------------------------- 启动 ------
-step "拉取镜像并启动容器（首次拉取镜像可能较久）..."
-compose -f "$COMPOSE_FILE" up -d --pull always || die "docker compose up 失败"
+step "拉取镜像并启动容器（首次拉取镜像 / 构建控制台可能较久）..."
+compose -f "$COMPOSE_FILE" pull alipay-redroid || log_warn "拉取 redroid 镜像失败，将使用本地已有镜像"
+compose -f "$COMPOSE_FILE" up -d --build || die "docker compose up 失败"
+
+# ------------------------------------------------------- 面板模式 --------
+if [[ "${PANEL_ENABLE:-true}" == "true" ]]; then
+  ok "容器已启动，控制台正在后台构建/启动"
+  echo
+  echo "════════════════════════════════════════════════════════════════════"
+  echo "  可视化控制台:  http://<本机IP>:${PANEL_PORT:-8080}"
+  echo "  （Windows 在本机浏览器打开 http://localhost:${PANEL_PORT:-8080}）"
+  echo "  安装支付宝 / AutoJs / 试跑 / 定时，全部在网页里完成。"
+  echo "════════════════════════════════════════════════════════════════════"
+  echo
+  echo "  docker ps                      # 查看 redroid + panel 两个容器"
+  echo "  docker logs -f alipay-panel    # 面板日志（构建期间也可看）"
+  exit 0
+fi
 
 # 等待 ADB 端口就绪
 step "等待 ADB 端口就绪..."

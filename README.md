@@ -4,16 +4,15 @@
 每天定时自动收能量、喂小鸡。全程用 `adb` 驱动，**不需要实体手机**。
 
 ```
-宿主机 Linux（binder_linux + binderfs + PSI）
-└─ Docker: redroid/redroid:12.0.0_64only-latest        ← 不是模拟器，是跑在内核上的 Android
-   ├─ 支付宝  com.eg.android.AlipayGphone
-   ├─ AutoJs6 org.autojs.autojs6（无障碍服务已由 adb 开启）
-   └─ /sdcard/脚本/ant-forest.js  ant-manor.js
-        ▲
-        │ adb @ 127.0.0.1:5555 （仅 loopback，走 SSH 隧道）
-        │
-   宿主机 cron → scripts/run-task.sh → adb intent → AutoJs6 → 收能量 / 喂鸡
-   可选"闹钟"：GitHub Actions → SSH → 服务器执行同一个 run-task.sh
+宿主机（Linux，或 Windows + WSL2）: binder_linux + binderfs + PSI
+├─ Docker: redroid/redroid:12.0.0_64only-latest        ← 不是模拟器，是跑在内核上的 Android
+│  ├─ 支付宝  com.eg.android.AlipayGphone
+│  ├─ AutoJs6 org.autojs.autojs6（无障碍服务已由 adb 开启）
+│  └─ /sdcard/脚本/ant-forest.js  ant-manor.js
+└─ Docker: 控制台容器（Flask）→ 浏览器打开 http://<本机IP>:8080
+      · 通过挂载的 docker.sock 管理上面那个容器
+      · 通过 adb（容器网络内 alipay-redroid:5555）操作 Android
+      · 网页里点点：装支付宝 / 装 AutoJs / 试跑 / 定时 / 看日志 / 截屏
 ```
 
 ---
@@ -35,34 +34,70 @@
 
 ---
 
-## 快速开始
+## 可视化控制台（浏览器操作，推荐）
 
-在服务器上克隆仓库后，一条命令：
+部署好容器后，浏览器打开 **http://localhost:8080**（局域网用 `http://<本机IP>:8080`），
+就能在网页里完成全部操作：查看容器/Android/支付宝/AutoJs 状态、一键安装支付宝与 AutoJs6、
+试跑收能量 / 喂鸡、查看实时日志与屏幕截屏、开关定时任务、在线改配置。不用记命令。
+
+- 控制台是**随容器栈一起启动**的（`docker compose up -d` 会同时拉起 `alipay-redroid` 和 `alipay-panel`）。
+- 默认端口 `8080`，用 `config/config.env` 里的 `PANEL_PORT` / `PANEL_BIND` 可改。
+- 定时任务已**搬到控制台容器内**（APScheduler），不再依赖宿主机 crontab，Windows 上也能用。
+
+> Windows 部署请看 [docs/WINDOWS-WSL.md](docs/WINDOWS-WSL.md)（WSL2 + Docker，一键脚本 `deploy-windows.ps1`）。
+
+---
+
+## 快速开始（按操作系统选一个）
+
+### Linux
 
 ```bash
-bash deploy.sh
+bash deploy-linux.sh
 ```
 
-它会依次：生成配置 → 宿主机准备（自动 sudo）→ 部署 Redroid → 安装支付宝，
-然后**停下来等你扫码登录**（这一步无法自动化）：
+宿主机 binder 准备（需要 sudo）→ 生成配置 → 启动 redroid + 控制台。完成后开 `http://<本机IP>:8080`。
 
-```bash
-scrcpy -s 127.0.0.1:5555        # 打开支付宝 → 手机扫码登录
-bash deploy.sh continue         # 登录后继续：AutoJs6 → 试跑 → 开定时
+### Windows（推荐：安卓模拟器，不用 Docker）
+
+用一个 Windows 安卓模拟器（MuMu / 雷电 / 蓝叠 / Google AVD）当"手机"，本机 Python 起控制台：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy-windows-emulator.ps1
 ```
+
+先在模拟器里打开「ADB 调试」并启动它。控制台会通过 adb 管理模拟器（装支付宝/AutoJs、跑任务、定时、截屏）。详见 [docs/WINDOWS-EMULATOR.md](docs/WINDOWS-EMULATOR.md)。
+> 这条路不碰 Docker 和 Linux 内核，Windows 上最省事、成功率最高。
 
 <details>
-<summary>或者手动一步步执行</summary>
+<summary>（备选）Windows 用 WSL2 + Docker 跑 Redroid（需自编译带 binder 的 WSL 内核）</summary>
+
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy-windows.ps1
+```
+
+自动检测 WSL / 发行版 / Docker、挂载 binder、启动整套容器；可选 `-Distro Ubuntu-22.04`、`-RepoWslPath /home/you/alipay-auto`。
+详见 [docs/WINDOWS-WSL.md](docs/WINDOWS-WSL.md)。**前置：WSL2 内核需带 binder，要按 `windows/build-wsl-kernel.sh` 自编译。**
+
+</details>
+
+### macOS
+
+macOS 本机 Docker 跑不了 Redroid（内核无 binder）。跑 `bash deploy-macos.sh` 会给出两条可行路线（Colima/Lima 起 Linux 虚拟机，或连远程 Linux 服务器），详见 [docs/WINDOWS-WSL.md](docs/WINDOWS-WSL.md)。
+
+> 不管哪种系统：装好容器后，**安装支付宝后的扫码登录、装 AutoJs、试跑、定时，全部在网页控制台 `http://<IP>:8080` 里完成**。
+
+<details>
+<summary>或者手动一步步执行（Linux CLI 模式）</summary>
 
 ```bash
 bash scripts/00-init-config.sh
 sudo bash scripts/01-prepare-host.sh
-bash scripts/02-deploy-redroid.sh
-bash scripts/03-install-alipay.sh     # 之后用 scrcpy 扫码登录
-bash scripts/04-install-autojs.sh
-bash scripts/run-task.sh forest
-bash scripts/05-enable-schedule.sh
+bash scripts/02-deploy-redroid.sh      # 启动 redroid + 控制台
+# 之后在网页 http://<IP>:8080 里装支付宝 / 扫码登录 / AutoJs / 定时
 ```
+
+旧的 `bash deploy.sh`（全流程 CLI，含 `continue`）仍可用；在 `config/config.env` 里设 `PANEL_ENABLE="false"` 可退回纯命令行模式。
 
 </details>
 
@@ -132,6 +167,8 @@ bash deploy.sh
 | `CRON_COLLECT_EVENING` | `0 21 * * *` | 晚间收能量时间 |
 | `CRON_MANOR` | `15 8 * * *` | 喂鸡时间 |
 | `NOTIFY_CHANNEL` | `none` | `none` / `bark` / `webhook` / `telegram` |
+| `PANEL_ENABLE` | `true` | 是否随容器栈启动可视化控制台 |
+| `PANEL_PORT` / `PANEL_BIND` | `8080` / `0.0.0.0` | 控制台端口 / 绑定地址（只本机用 `127.0.0.1`） |
 
 ---
 
@@ -171,6 +208,8 @@ bash deploy.sh
 5. `run-task.sh` 发一个 Intent 给 AutoJs6 的 `RunIntentActivity`，带上 `path` 参数，
    AutoJs6 读取该脚本并执行（收能量 / 喂鸡的 UI 自动化）。
 6. `05-enable-schedule.sh` 把三条 cron 写进 crontab，每天定时调用 `run-task.sh`。
+7. 控制台容器（`panel/`，Flask）通过挂载的 `docker.sock` 管理容器、通过 adb 操作 Android，
+   把上面这些能力做成网页按钮；定时调度也搬到了控制台容器内（APScheduler），因此 Windows 下无需 crontab。
 
 更详细的设计说明见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
@@ -204,10 +243,22 @@ bash deploy.sh
 ```
 .
 ├── README.md
-├── deploy.sh                  # ★ 一键部署入口
+├── deploy-linux.sh            # ★ Linux 一键部署
+├── deploy-windows-emulator.ps1# ★ Windows 一键启动（安卓模拟器，不用 Docker）
+├── deploy-windows.ps1         # Windows（WSL2 + Docker，需 binder 内核）
+├── deploy-macos.sh            # ★ macOS 部署入口（Linux 虚拟机 / 远程控制台）
+├── deploy.sh                  # 旧的全流程入口（Linux CLI，含 continue）
 ├── Makefile
 ├── .gitattributes             # 强制 LF 行尾
 ├── LICENSE
+├── panel/                     # 可视化控制台（Flask + 单页仪表盘）
+│   ├── app.py  core.py device.py   # 后端：状态/日志/动作/配置/调度 + 模拟器(adb)后端
+│   ├── Dockerfile  requirements.txt
+│   └── static/                # index.html / app.js / style.css
+├── windows/                   # Windows/WSL2 部署辅助
+│   ├── prepare-wsl.sh         # 挂载 binderfs（WSL 里跑）
+│   ├── build-wsl-kernel.sh    # 构建带 binder 的 WSL2 内核
+│   └── .wslconfig.example
 ├── config/
 │   ├── config.env.example     # 配置模板
 │   └── autojs/
@@ -226,7 +277,9 @@ bash deploy.sh
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── TROUBLESHOOTING.md
-│   └── SESAME-OPTIONAL.md    # 可选升级：LSPosed + 芝麻粒
+│   ├── WINDOWS-WSL.md         # Windows（WSL2）部署指南
+│   ├── WINDOWS-EMULATOR.md    # Windows（安卓模拟器，不用 Docker）部署指南
+│   └── SESAME-OPTIONAL.md     # 可选升级：LSPosed + 芝麻粒
 ├── .github/workflows/daily-trigger.yml
 ├── apk/                       # 下载的 APK（gitignore）
 ├── logs/                      # 运行日志（gitignore）

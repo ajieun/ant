@@ -1,0 +1,16 @@
+# ==============================================================================
+#  .wslconfig 示例 —— 放到 Windows 用户目录:  %UserProfile%\.wslconfig
+#  （即 C:\Users\<你的用户名>\.wslconfig）
+#  改完在 PowerShell 执行:  wsl --shutdown   然后重新进入 WSL
+# ==============================================================================
+[wsl2]
+# 指向 build-wsl-kernel.sh 构建出来、带 binder 的内核
+kernel=C:\\Users\\<你的用户名>\\wsl-kernel\\bzImage
+
+# Redroid 很吃内存；8G 起步，机器富余可加到 10~12G
+memory=8GB
+swap=4GB
+
+# 端口从 Windows 本机访问（默认已开启）；如需局域网其它机器访问面板，
+# 还需在 Windows 防火墙放行 8080，并把 compose 的 PANEL_BIND 设为 0.0.0.0
+localhostForwarding=true

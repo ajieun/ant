@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>蚂蚁能量 · 控制台</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <!-- ---------------------------------------------------------- 侧边栏 -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">蚂</div>
+      <div class="brand-text"><strong>蚂蚁能量控制台</strong><span>Redroid · AutoJs6</span></div>
+    </div>
+    <nav class="nav">
+      <button class="nav-item active" data-view="overview"><span class="ico">▣</span><span class="lbl">概览</span></button>
+      <button class="nav-item" data-view="deploy"><span class="ico">⚙</span><span class="lbl">部署安装</span></button>
+      <button class="nav-item" data-view="tasks"><span class="ico">▶</span><span class="lbl">手动任务</span></button>
+      <button class="nav-item" data-view="schedule"><span class="ico">⏱</span><span class="lbl">定时计划</span></button>
+      <button class="nav-item" data-view="config"><span class="ico">≡</span><span class="lbl">配置</span></button>
+      <button class="nav-item" data-view="logs"><span class="ico">▤</span><span class="lbl">容器日志</span></button>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="conn" id="connBadge"><span class="dot"></span><span id="connText">连接中…</span></div>
+      <div class="tiny" id="targetInfo"></div>
+    </div>
+  </aside>
+
+  <!-- ------------------------------------------------------------ 主区 -->
+  <div class="main">
+    <header class="topbar">
+      <h1 id="pageTitle">概览</h1>
+      <div class="pills">
+        <span class="pill" id="pillContainer">容器 —</span>
+        <span class="pill" id="pillAndroid">Android —</span>
+        <button class="btn ghost sm" id="btnRefresh">↻ 刷新</button>
+      </div>
+    </header>
+
+    <div class="content">
+      <!-- 概览 -->
+      <section class="view active" id="view-overview">
+        <div class="cards" id="statusCards"></div>
+        <div class="panel">
+          <div class="panel-head"><h2>快捷操作</h2></div>
+          <div class="quick" id="quickActions">
+            <button class="btn primary" data-act="action:run_forest">▶ 收能量</button>
+            <button class="btn primary" data-act="action:run_manor">▶ 喂小鸡</button>
+            <button class="btn" data-act="action:run_all">▶ 全部任务</button>
+            <button class="btn" data-act="shot">◉ 截屏看屏幕</button>
+            <button class="btn" data-act="container:restart">↻ 重启容器</button>
+            <button class="btn" data-act="container:stop">■ 停止容器</button>
+            <button class="btn" data-act="container:start">▲ 启动容器</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>最近运行</h2><span class="muted" id="recentHint"></span></div>
+          <div class="list" id="recentRuns"><div class="muted" style="padding:14px 0">暂无记录</div></div>
+        </div>
+      </section>
+
+      <!-- 部署安装 -->
+      <section class="view" id="view-deploy">
+        <div class="panel">
+          <div class="panel-head">
+            <div><h2>部署与安装</h2><p class="muted">按顺序执行。安装支付宝后需要你<strong>手动扫码登录一次</strong>（这步无法自动化）。</p></div>
+          </div>
+          <ol class="stepper" id="stepper">
+            <li data-step="container">
+              <div class="step-num">1</div>
+              <div class="step-main"><div class="t">启动 Android 容器</div><div class="d">拉起 Redroid；若已在运行可跳过。</div></div>
+              <div class="step-actions"><span class="step-status" data-ss="container">未知</span><button class="btn sm" data-act="container:restart">重启容器</button></div>
+            </li>
+            <li data-step="boot">
+              <div class="step-num">2</div>
+              <div class="step-main"><div class="t">等待 Android 启动完成</div><div class="d">首次冷启动约 1–3 分钟，可用截屏确认。</div></div>
+              <div class="step-actions"><span class="step-status" data-ss="boot">未知</span><button class="btn sm" data-act="shot">截屏确认</button></div>
+            </li>
+            <li data-step="alipay">
+              <div class="step-num">3</div>
+              <div class="step-main"><div class="t">安装支付宝</div><div class="d">自动下载/安装支付宝 APK 到容器。</div></div>
+              <div class="step-actions"><span class="step-status" data-ss="alipay">未知</span><button class="btn sm primary" data-act="action:install_alipay">安装支付宝</button></div>
+            </li>
+            <li data-step="login">
+              <div class="step-num">4</div>
+              <div class="step-main"><div class="t">扫码登录支付宝（手动）</div><div class="d">用 scrcpy 或点右侧「截屏」查看屏幕，然后扫码登录。</div></div>
+              <div class="step-actions"><span class="step-status" data-ss="login">需手动</span><button class="btn sm" data-act="shot">截屏看屏幕</button></div>
+            </li>
+            <li data-step="autojs">
+              <div class="step-num">5</div>
+              <div class="step-main"><div class="t">安装 AutoJs6 + 推送脚本</div><div class="d">装 AutoJs6、开无障碍、把 ant-forest/manor.js 推到设备。</div></div>
+              <div class="step-actions"><span class="step-status" data-ss="autojs">未知</span><button class="btn sm primary" data-act="action:install_autojs">安装 AutoJs6</button></div>
+            </li>
+            <li data-step="tryrun">
+              <div class="step-num">6</div>
+              <div class="step-main"><div class="t">试跑一次（收能量）</div><div class="d">触发 AutoJs6 执行一次收能量，观察输出。</div></div>
+              <div class="step-actions"><span class="step-status" data-ss="tryrun">待执行</span><button class="btn sm" data-act="action:run_forest">试跑收能量</button></div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- 手动任务 -->
+      <section class="view" id="view-tasks">
+        <div class="panel">
+          <div class="panel-head"><h2>手动触发</h2><p class="muted">点一下立即执行，输出会显示在下方控制台。</p></div>
+          <div class="task-grid">
+            <div class="task"><h3>🌳 收能量</h3><p>触发 ant-forest.js 收一轮蚂蚁森林能量。</p><button class="btn primary" data-act="action:run_forest">立即收能量</button></div>
+            <div class="task"><h3>🐔 喂小鸡</h3><p>触发 ant-manor.js 完成蚂蚁庄园喂鸡。</p><button class="btn primary" data-act="action:run_manor">立即喂小鸡</button></div>
+            <div class="task"><h3>⚡ 全部</h3><p>依次执行收能量 + 喂鸡。</p><button class="btn" data-act="action:run_all">全部执行</button></div>
+            <div class="task"><h3>📷 截屏</h3><p>抓取当前 Android 屏幕，登录/排查时用。</p><button class="btn" data-act="shot">截取屏幕</button></div>
+            <div class="task"><h3>🔌 adb 诊断</h3><p>看不到模拟器时点这里：显示 adb 路径、adb devices，并自动尝试常见端口（雷电/MuMu/夜神等）。</p><button class="btn" data-act="action:adb_diag">运行诊断</button></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>当前屏幕</h2><span class="muted" id="shotTime"></span></div>
+          <div class="shot-wrap"><div class="shot-frame" id="shotFrame">还没有截图，点上方「截取屏幕」。</div></div>
+        </div>
+      </section>
+
+      <!-- 定时计划 -->
+      <section class="view" id="view-schedule">
+        <div class="panel">
+          <div class="panel-head">
+            <div><h2>定时计划</h2><p class="muted">控制台在容器内按 cron 表达式自动执行（替代宿主 crontab）。时区跟随容器 TZ。</p></div>
+            <label class="muted" style="display:flex;align-items:center;gap:8px;font-size:13px">
+              <input type="checkbox" id="cronEnabled" style="width:auto"> 启用定时
+            </label>
+          </div>
+          <div id="schedRows"></div>
+          <div class="panel-body" style="display:flex;gap:10px">
+            <button class="btn primary" id="btnSaveSched">保存并应用</button>
+            <span class="muted" id="schedNextHint" style="align-self:center"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 配置 -->
+      <section class="view" id="view-config">
+        <div class="panel">
+          <div class="panel-head"><h2>配置（config/config.env）</h2><p class="muted">改完保存即写入 config.env；镜像/端口等改动需重启容器生效。</p></div>
+          <div class="form-grid" id="configForm"></div>
+          <div class="panel-body" style="border-top:1px solid var(--border);display:flex;gap:10px;align-items:center">
+            <button class="btn primary" id="btnSaveConfig">保存配置</button>
+            <span class="muted" id="cfgHint"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 日志 -->
+      <section class="view" id="view-logs">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>容器日志（docker logs）</h2>
+            <div style="display:flex;gap:10px;align-items:center">
+              <label class="muted" style="display:flex;align-items:center;gap:6px;font-size:12.5px"><input type="checkbox" id="followLogs" style="width:auto"> 实时跟随</label>
+              <button class="btn sm" id="btnTailLogs">加载最近 200 行</button>
+            </div>
+          </div>
+          <pre class="console" id="containerLog">（点右上「加载最近 200 行」或勾选实时跟随）</pre>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- 底部运行输出抽屉 -->
+<div class="drawer" id="drawer">
+  <div class="drawer-head">
+    <span class="dt" id="drawerTitle">运行输出</span>
+    <span class="ds" id="drawerStatus"></span>
+    <span class="grow"></span>
+    <button class="btn ghost sm" id="drawerClose">收起 ✕</button>
+  </div>
+  <pre class="console" id="drawerLog"></pre>
+</div>
+
+<!-- 截图大图 -->
+<div class="modal" id="shotModal">
+  <div class="modal-body">
+    <img id="shotModalImg" alt="屏幕截图">
+    <div class="modal-foot">
+      <button class="btn" id="shotRefresh">重新截屏</button>
+      <button class="btn primary" id="shotModalClose">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -85,7 +85,10 @@ container_running() { [[ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/n
 # 宿主机 adb 通过 loopback + SSH 隧道连接容器内 Android。
 # 优先使用 ADB_SERIAL，其次 ADB_HOST:ADB_PORT，最后默认。
 adb() {
-  if [[ -n "${ADB_SERIAL:-}" ]]; then
+  if [[ -n "${ADB_TARGET_OVERRIDE:-}" ]]; then
+    # 控制台容器内使用：设备地址为 compose 网络里的 alipay-redroid:5555
+    command adb -s "$ADB_TARGET_OVERRIDE" "$@"
+  elif [[ -n "${ADB_SERIAL:-}" ]]; then
     command adb -s "$ADB_SERIAL" "$@"
   elif [[ -n "${ADB_HOST:-}" ]]; then
     command adb -H "${ADB_HOST}" -P "${ADB_PORT:-5037}" "$@"
@@ -155,7 +158,7 @@ compose() {
 
 # 检查 adb 是否已连接，未连接则尝试 connect
 adb_connect() {
-  local target="${ADB_BIND:-127.0.0.1}:${ADB_PORT:-5555}"
+  local target="${ADB_TARGET_OVERRIDE:-${ADB_BIND:-127.0.0.1}:${ADB_PORT:-5555}}"
   if adb get-state >/dev/null 2>&1; then
     log_debug "adb 已连接: $(adb get-state 2>/dev/null)"
     return 0
